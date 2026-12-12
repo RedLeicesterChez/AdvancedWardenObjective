@@ -1,6 +1,5 @@
 ﻿using AmorLib.Utils;
 using BepInEx.Unity.IL2CPP;
-using GTFO.API.Extensions;
 using LevelGeneration;
 
 namespace AWO.Modules.TSL

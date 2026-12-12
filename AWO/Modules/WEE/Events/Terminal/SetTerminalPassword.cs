@@ -1,13 +1,8 @@
-﻿using AmorLib.Utils.JsonElementConverters;
-using AWO.Modules.TSL;
-using AWO.Sessions;
-using Dissonance;
+﻿using AWO.Modules.TSL;
 using GameData;
 using LevelGeneration;
 using Localization;
 using SNetwork;
-using UnityEngine;
-using Random = UnityEngine.Random;
 
 namespace AWO.Modules.WEE.Events;
 
@@ -99,6 +94,7 @@ internal sealed class SetTerminalPassword : BaseEvent
                         int locationIndex = Builder.SessionSeedRandom.Range(0, passwordLocations.Count);
                         var passwordLocationData = passwordLocations[locationIndex];
 
+                        //Will maybe be asked to condense these if statements further but I'm not really sure how to
                         if (!Builder.CurrentFloor.TryGetZoneByLocalIndex(passwordLocationData.Dimension,
                                 passwordLocationData.Layer, passwordLocationData.LocalIndex, out LG_Zone zone))
                         {
