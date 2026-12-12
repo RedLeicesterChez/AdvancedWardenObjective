@@ -1,6 +1,13 @@
-﻿using AWO.Sessions;
+﻿using AmorLib.Utils.JsonElementConverters;
+using AWO.Modules.TSL;
+using AWO.Sessions;
+using Dissonance;
+using GameData;
 using LevelGeneration;
+using Localization;
 using SNetwork;
+using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace AWO.Modules.WEE.Events;
 
@@ -20,33 +27,31 @@ internal sealed class SetTerminalPassword : BaseEvent
             {
                 case WEE_SetTerminalPassword.PasswordEventType.Add:
                     var password = ePassword.Password;
-
-                    ePassword.PasswordLength = ePassword.ComplexPasswordLength; //This is for futureproofing
                     
-                    if (ePassword.MakePasswordRandom)
+                    if (ePassword.Password.Length < 1)
                     {
                         //Untested if it syncs with clients but should be fine (I hope)
                         uint seed = EntryPoint.SessionRand.Next();
-                        if (ePassword.PasswordLength > 0)
+                        if (ePassword.MakePasswordComplex)
                         {
                             password = SerialGenerator.GenerateComplexPassword(seed, ePassword.PasswordLength);
                         }
                         else
                         {
-                            //I don't know if this works with brandons LongerCodes mod
-                            password = SerialGenerator.GetCodeWord();
+                            password = SerialGeneratorManager.GetCodeWord((SerialGeneratorManager.CodeWordLength)ePassword.PasswordLength);
                         }
                         Logger.Debug($"Generated random password: {password}");
                     }
 
                     List<string> passwordParts = new();
 
-                    if (ePassword.ReferenceValueID.Values.Count > 1 && password.Length % ePassword.ReferenceValueID.Values.Count == 0)
+                    //Password splitting bullshit
+                    if (password.Length % ePassword.PasswordLocations.Values.Count == 0)
                     {
                         //I am not good at keeping track of all of this bullshit
                         char[] activeSplitPassword = new string('-', password.Length).ToCharArray();
                          
-                        int splitPartLength = password.Length / ePassword.ReferenceValueID.Values.Count;
+                        int splitPartLength = password.Length / ePassword.PasswordLocations.Values.Count;
 
                         //Remind me to never touch for loops again I fucking hate this
                         for (int i = 0; i < password.Length; i += splitPartLength)
@@ -59,7 +64,7 @@ internal sealed class SetTerminalPassword : BaseEvent
                                 activeSplitPassword[i + i2] = passwordPart[i2];
                             }
                             
-                            //Logger.Debug($"Split password current split password: {new string (activeSplitPassword)}");
+                            //Each password part has the - bits
                             passwordParts.Add(new string(activeSplitPassword));
                             activeSplitPassword = new string('-', password.Length).ToCharArray();
                         }
@@ -69,30 +74,10 @@ internal sealed class SetTerminalPassword : BaseEvent
                             Logger.Debug($"Got password part: {passwordPart}");
                         }
                     }
-
-                    int count = 0;
-                    
-                    foreach (var refValue in ePassword.ReferenceValueID)
+                    else
                     {
-                        if (refValue == 0)
-                        {
-                            Logger.Debug("RefValue was 0 so it will be ignored");
-                        }
-                        else if (ePassword.UseReferenceValueAsPassword)
-                        {
-                            Logger.Debug($"Setting terminal password from ReferenceValue {refValue} Current Password: {password}");
-                            password += AWO_ReferenceValues.GetStringReference(refValue);
-                        }
-                        else if (passwordParts.Count > 1)
-                        {
-                            AWO_ReferenceValues.SetStringReference(refValue, passwordParts[count]);
-                        }
-                        else
-                        {
-                            Logger.Debug("Password wasn't be split so will be set as one password");
-                            AWO_ReferenceValues.SetStringReference(refValue, password);
-                        }
-                        count++;
+                        Logger.Error($"Password was not divisible as such only one password will be created");
+                        passwordParts.Add(password);
                     }
                     
                     if (password.Length > 25)
@@ -106,6 +91,39 @@ internal sealed class SetTerminalPassword : BaseEvent
                         return;
                     }
 
+                    for (int i = 0; i < passwordParts.Count; ++i)
+                    {
+                        var passwordLocations = ePassword.PasswordLocations[i];
+                        
+                        //Untested if this is accurate for clients (it's copied from EOS so it should be fine)
+                        int locationIndex = Builder.SessionSeedRandom.Range(0, passwordLocations.Count);
+                        var passwordLocationData = passwordLocations[locationIndex];
+
+                        if (!Builder.CurrentFloor.TryGetZoneByLocalIndex(passwordLocationData.Dimension,
+                                passwordLocationData.Layer, passwordLocationData.LocalIndex, out LG_Zone zone))
+                        {
+                            LogError($"Failed to get the zone for the terminal password log \nLocationData: Dimension: {passwordLocationData.Dimension} Layer: {passwordLocationData.Layer} Zone: {passwordLocationData.LocalIndex}");
+                            continue;
+                        }
+
+                        if (!zone.TerminalsSpawnedInZone[passwordLocationData.TerminalIndex])
+                        {
+                            LogError($"Failed to get the specified Terminal from the following zone \nLocationData: Dimension: {passwordLocationData.Dimension} Layer: {passwordLocationData.Layer} Zone: {passwordLocationData.LocalIndex} TerminalIndex: {passwordLocationData.TerminalIndex}");
+                            continue;
+                        }
+
+                        LG_ComputerTerminal logTerm = zone.TerminalsSpawnedInZone[passwordLocationData.TerminalIndex];
+                        
+                        TerminalLogFileData passwordLog = new()
+                        {
+                            FileName = $"key{i + 1}_{LG_TerminalPasswordLinkerJob.GetTerminalNumber(term)}{(passwordParts.Count > 1 ? $"_{i}" : "")}.LOG",
+                            FileContent = new LocalizedText() { UntranslatedText = string.Format(Text.Get(passwordParts.Count > 1 ? 1431221909 : 2260297836), passwordParts[i]), Id = 0u }
+                        };
+                        
+                        LogDebug($"Adding password: {passwordLog.FileContent} to terminal: {logTerm.PublicName}");
+                        logTerm.AddLocalLog(passwordLog);
+                    }
+
                     // If already locked, only the answer needs to be changed
                     if (term.IsPasswordProtected)
                     {
@@ -114,7 +132,7 @@ internal sealed class SetTerminalPassword : BaseEvent
                         return;
                     }
 
-                    term.LockWithPassword(password, ePassword.LockedHelpText);
+                    term.LockWithPassword(password, ePassword.PasswordHintText);
                     // If term has been unlocked previously, input is no longer allowed
                     if (term.CurrentStateName != TERM_State.EnterPassword)
                         term.GetState((int)TERM_State.EnterPassword).Cast<LG_TERM_EnterPassword>().EnableInput();

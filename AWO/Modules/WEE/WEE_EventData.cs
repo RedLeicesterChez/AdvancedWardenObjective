@@ -1,5 +1,6 @@
 ﻿using Agents;
 using AIGraph;
+using AmorLib.Utils;
 using AmorLib.Utils.JsonElementConverters;
 using AWO.Jsons;
 using AWO.Modules.TSL;
@@ -609,9 +610,7 @@ public sealed class WEE_SetTerminalLog
     public LG_LayerType TargetLayer { get; set; } = LG_LayerType.MainLayer;
     public eLocalZoneIndex TargetLocalIndex { get; set; } = eLocalZoneIndex.Zone_0;
     public int TargetTerminalIndex { get; set; } = 0;
-    public int FileNameReferenceValueID { get; set; } = 0; //Leave at 0 to do nothing
     public string FileName { get; set; } = string.Empty;
-    public int FileContentReferenceValueID { get; set; } = 0; //Leave at 0 to do nothing
     public LocaleText FileContent { get; set; } = LocaleText.Empty;
     public Language FileContentOriginalLanguage { get; set; } = Language.English;    
     public uint AttachedAudioFile { get; set; } = 0u;
@@ -719,18 +718,23 @@ public sealed class WEE_SetTerminalPassword
 {
     public int TerminalIndex { get; set; } = 0;
     public PasswordEventType Type { get; set; } = PasswordEventType.Add;
-    public bool MakePasswordRandom { get; set; } = false;
-    //public bool UseComplexPassword { get; set; } = false; //Depreciated until I make a library for longer words/codes
+    public bool MakePasswordComplex { get; set; } = false; //Instead of words it is instead just random letters/digits
     public string Password { get; set; } = string.Empty;
-    public string LockedHelpText { get; set; } = string.Empty;
-    public int PasswordLength { get; set; } = 4; //Semi depreciated until I make a library for longer words/codes
-    public int ComplexPasswordLength { get; set; } = 4; //Futureproofing but will be removed eventually
-    public bool UseReferenceValueAsPassword { get; set; } = false;
-    public Arrayable<int> ReferenceValueID { get; set; } = 0;
+    public string PasswordHintText { get; set; } = string.Empty;
+    public int PasswordLength { get; set; } = 4;
+    public Arrayable<List<PasswordLocationData>> PasswordLocations { get; set; } = new();
     public enum PasswordEventType : byte
     {
         Add,
         Remove
+    }
+
+    public sealed class PasswordLocationData
+    {
+        public eDimensionIndex Dimension { get; set; } = eDimensionIndex.Reality;
+        public LG_LayerType Layer { get; set; } = LG_LayerType.MainLayer;
+        public eLocalZoneIndex LocalIndex { get; set; } = eLocalZoneIndex.Zone_0;
+        public int TerminalIndex { get; set; } = 0;
     }
 }
 #endregion

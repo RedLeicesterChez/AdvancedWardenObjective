@@ -69,5 +69,5 @@ public enum WEE_Type
     ClearWardenIntelQueue,
     ResetOnApproachDoor,
     FadeScreenInOut,
-    SetTerminalPassword
+    SetTerminalPassword //20030
 }

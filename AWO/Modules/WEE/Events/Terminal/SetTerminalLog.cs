@@ -41,16 +41,6 @@ internal sealed class SetTerminalLog : BaseEvent
                         continue;
                     }
 
-                    if (eLog.FileNameReferenceValueID != 0)
-                    {
-                        eLog.FileName = AWO_ReferenceValues.GetStringReference(eLog.FileNameReferenceValueID);
-                    }
-                    if (eLog.FileContentReferenceValueID != 0)
-                    {
-                        LocaleText text = new LocaleText(AWO_ReferenceValues.GetStringReference(eLog.FileContentReferenceValueID));
-                        eLog.FileContent = text; //I fucking hate TextDB
-                    }
-
                     term.AddLocalLog(new()
                     {
                         FileName = filename,

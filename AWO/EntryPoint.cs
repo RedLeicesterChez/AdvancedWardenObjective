@@ -44,6 +44,7 @@ internal sealed class EntryPoint : BasePlugin
         AssetAPI.OnStartupAssetsLoaded += () => LevelFailUpdateState.AssetLoaded();
         LevelAPI.OnBuildDone += OnBuildDone;
         LevelAPI.OnLevelCleanup += OnLevelCleanup;
+        LevelAPI.OnBuildStart += SerialGeneratorManager.OnBuildStart;
 
         WOEventDataFields.Init();
         SerialLookupManager.Init();
@@ -61,6 +62,5 @@ internal sealed class EntryPoint : BasePlugin
         WOManager.m_exitEventsTriggered = false;
         BlackoutState.Cleanup();
         SessionRand.Cleanup();
-        AWO_ReferenceValues.Cleanup();
     }
 }
