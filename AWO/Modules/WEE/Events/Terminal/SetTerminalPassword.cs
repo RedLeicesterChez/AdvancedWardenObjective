@@ -35,7 +35,7 @@ internal sealed class SetTerminalPassword : BaseEvent
                         {
                             password = SerialGeneratorManager.GetCodeWord((SerialGeneratorManager.CodeWordLength)ePassword.PasswordLength);
                         }
-                        Logger.Debug($"Generated random password: {password}");
+                        //Logger.Debug($"Generated random password: {password}");
                     }
 
                     List<string> passwordParts = new();
@@ -116,7 +116,7 @@ internal sealed class SetTerminalPassword : BaseEvent
                             FileContent = new LocalizedText() { UntranslatedText = string.Format(Text.Get(passwordParts.Count > 1 ? 1431221909 : 2260297836), passwordParts[i]), Id = 0u }
                         };
                         
-                        LogDebug($"Adding password: {passwordLog.FileContent} to terminal: {logTerm.PublicName}");
+                        //LogDebug($"Adding password: {passwordLog.FileContent} to terminal: {logTerm.PublicName}");
                         logTerm.AddLocalLog(passwordLog);
                     }
 
