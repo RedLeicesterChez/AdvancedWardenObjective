@@ -734,6 +734,7 @@ public sealed class WEE_SetTerminalPassword
         public LG_LayerType Layer { get; set; } = LG_LayerType.MainLayer;
         public eLocalZoneIndex LocalIndex { get; set; } = eLocalZoneIndex.Zone_0;
         public int TerminalIndex { get; set; } = 0;
+        public List<WardenObjectiveEventData> EventsOnPasswordRead { get; set; } = new(); //Epic last minute addition (This is the entire reason I did this shit)
     }
 }
 #endregion

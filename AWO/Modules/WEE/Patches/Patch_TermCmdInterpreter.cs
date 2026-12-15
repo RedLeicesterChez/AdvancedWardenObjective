@@ -5,6 +5,7 @@ using HarmonyLib;
 using LevelGeneration;
 using System.Collections;
 using UnityEngine;
+using LogUtils;
 
 namespace AWO.Modules.WEE.Patches;
 
@@ -21,6 +22,10 @@ internal static class Patch_TermCmdInterpreter
             if (SetTerminalLog.LogEventQueue.TryGetValue((__instance.m_terminal.SyncID, param1.ToUpper()), out var eData))
             {
                 __instance.m_terminal.StartCoroutine(DoEvents(eData));
+            }
+            if (SetTerminalPassword.LogEventQueue.TryGetValue((__instance.m_terminal.SyncID, param1.ToUpper()), out var eData2))
+            {
+                __instance.m_terminal.StartCoroutine(DoEvents(eData2));
             }
         }
     }

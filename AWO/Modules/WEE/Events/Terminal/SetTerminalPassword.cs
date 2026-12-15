@@ -1,5 +1,6 @@
 ﻿using AWO.Modules.TSL;
 using GameData;
+using GTFO.API;
 using LevelGeneration;
 using Localization;
 using SNetwork;
@@ -10,6 +11,13 @@ internal sealed class SetTerminalPassword : BaseEvent
 {
     public override WEE_Type EventType => WEE_Type.SetTerminalPassword;
     public override bool AllowArrayableGlobalIndex => true;
+    
+    public static readonly Dictionary<(uint, string), Queue<WardenObjectiveEventData>> LogEventQueue = new();
+    
+    protected override void OnSetup()
+    {
+        LevelAPI.OnLevelCleanup += LogEventQueue.Clear;
+    }
 
     protected override void TriggerCommon(WEE_EventData e)
     {
@@ -112,9 +120,16 @@ internal sealed class SetTerminalPassword : BaseEvent
                         
                         TerminalLogFileData passwordLog = new()
                         {
-                            FileName = $"key{i + 1}_{LG_TerminalPasswordLinkerJob.GetTerminalNumber(term)}{(passwordParts.Count > 1 ? $"_{i}" : "")}.LOG",
+                            FileName = $"key{i + 1}_{LG_TerminalPasswordLinkerJob.GetTerminalNumber(term)}{(passwordParts.Count > 1 ? $"_{i}" : "")}.LOG".ToUpper(),
                             FileContent = new LocalizedText() { UntranslatedText = string.Format(Text.Get(passwordParts.Count > 1 ? 1431221909 : 2260297836), passwordParts[i]), Id = 0u }
                         };
+                        
+                        var events = ResolveFieldsFallback(e.Events, passwordLocationData.EventsOnPasswordRead);
+                        
+                        if (events.Any())
+                        {
+                            LogEventQueue[(logTerm.SyncID, passwordLog.FileName)] = new(events);
+                        }
                         
                         //LogDebug($"Adding password: {passwordLog.FileContent} to terminal: {logTerm.PublicName}");
                         logTerm.AddLocalLog(passwordLog);
