@@ -1,4 +1,5 @@
 ﻿using AWO.Modules.TSL;
+using Dissonance;
 using GameData;
 using GTFO.API;
 using LevelGeneration;
@@ -45,8 +46,24 @@ internal sealed class SetTerminalPassword : BaseEvent
                         }
                         //Logger.Debug($"Generated random password: {password}");
                     }
+                    
+                    if (password.Length > 25)
+                    {
+                        LogWarning($"Password {password} exceeds 25 character limit, trimming to fit!");
+                        password = password[..25];
+                    }
+                    else if (password.Length == 0)
+                    {
+                        LogError($"Password is empty, cannot add to terminal!");
+                        return;
+                    }
 
                     List<string> passwordParts = new();
+
+                    if (ePassword.PasswordLocations.Values.Count == 0)
+                    {
+                        goto abcde; //I'm lazy lol but basically this makes it so we can password lock a term without a log
+                    }
 
                     //Password splitting bullshit
                     if (password.Length % ePassword.PasswordLocations.Values.Count == 0)
@@ -83,16 +100,7 @@ internal sealed class SetTerminalPassword : BaseEvent
                         passwordParts.Add(password);
                     }
                     
-                    if (password.Length > 25)
-                    {
-                        LogWarning($"Password {password} exceeds 25 character limit, trimming to fit!");
-                        password = password[..25];
-                    }
-                    else if (password.Length == 0)
-                    {
-                        LogError($"Password is empty, cannot add to terminal!");
-                        return;
-                    }
+                    abcde:
 
                     for (int i = 0; i < passwordParts.Count; ++i)
                     {
